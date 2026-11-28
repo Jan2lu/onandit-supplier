@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#333333">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-title" content="on&amp;it Suppliers">
 <title>on&amp;it Suppliers</title>
@@ -167,6 +168,7 @@ details.vars summary span{color:var(--muted);font-weight:400}
     <div class="toprow">
       <h1>on&amp;it <small>Supplier list</small></h1>
       <div class="topbtns">
+        <button id="installBtn" type="button" hidden>Install app</button>
         <button id="backupBtn" type="button">Backup &amp; restore</button>
         <button id="signOutBtn" type="button" hidden>Sign out</button>
         <button class="primary" id="addSupplierBtn" type="button">+ Add supplier</button>
@@ -282,6 +284,22 @@ details.vars summary span{color:var(--muted);font-weight:400}
   </form>
 </dialog>
 
+<!-- Install help -->
+<dialog id="instDlg">
+  <form method="dialog">
+    <h3>Install on&amp;it Suppliers</h3>
+    <div id="instIos" class="hint" style="font-size:.95rem" hidden>
+      <p style="margin:0 0 8px">On iPhone or iPad, open this page in <strong>Safari</strong>, then:</p>
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px"><li>Tap the <strong>Share</strong> button (square with an arrow).</li><li>Scroll down and tap <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong>.</li></ol>
+    </div>
+    <div id="instOther" class="hint" style="font-size:.95rem" hidden>
+      <p style="margin:0 0 8px">Open this page in <strong>Chrome</strong> (not inside Facebook or Messenger), then:</p>
+      <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px"><li>Tap the <strong>⋮</strong> menu at the top right.</li><li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li><li>Tap <strong>Install</strong>.</li></ol>
+    </div>
+    <div class="dfoot"><div class="right"><button class="primary" type="submit">OK</button></div></div>
+  </form>
+</dialog>
+
 <!-- Photo viewer -->
 <dialog id="viewer">
   <div class="vbody">
@@ -292,14 +310,8 @@ details.vars summary span{color:var(--muted);font-weight:400}
 </dialog>
 
 <script src="config.js"></script>
-</body>
-</html>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-</body>
-</html>
 <script src="store.js"></script>
-</body>
-</html>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -781,6 +793,19 @@ details.vars summary span{color:var(--muted);font-weight:400}
     list.append(form);
   }
   $("signOutBtn").onclick=async()=>{ await Store.signOut(); toast("Signed out"); };
+
+  // ---------- Install as app ----------
+  let installEvt=null;
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  if(!standalone) $("installBtn").hidden=false;
+  addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEvt=e; if(!standalone) $("installBtn").hidden=false; });
+  addEventListener("appinstalled",()=>{ $("installBtn").hidden=true; installEvt=null; toast("Installed. Open it from your home screen."); });
+  $("installBtn").onclick=async()=>{
+    if(installEvt){ installEvt.prompt(); try{ await installEvt.userChoice; }catch(e){} installEvt=null; return; }
+    $("instIos").hidden=!isIos; $("instOther").hidden=isIos; $("instDlg").showModal();
+  };
+  if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
 
   // ---------- Data ----------
   renderAZ(new Set());
