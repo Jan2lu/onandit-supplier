@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4f7a6a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%234f7a6a%22/%3E%3Ctext x=%2216%22 y=%2222%22 font-size=%2216%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22sans-serif%22%3E%26%3C/text%3E%3C/svg%3E">
+<title>on&amp;it Suppliers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;500;600&display=swap">
+<style>
+/* Layout: calm ledger — sticky search bar, A–Z jump strip, suppliers grouped by letter with their items as soft rows */
+:root{
+  --bg:#eef1ee; --surface:#f7f8f6; --raised:#ffffff; --line:#d9dfda;
+  --fg:#2f3a35; --muted:#66736c; --accent:#4f7a6a; --accent-soft:#dce8e2; --on-accent:#fbfdfc;
+  --warn:#9a6b2f; --warn-soft:#f2e7d6; --danger:#a34d48;
+  --font-head:"Lexend",system-ui,sans-serif; --font-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:10px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#1c2220; --surface:#232a27; --raised:#29312e; --line:#36403c;
+  --fg:#d7dfda; --muted:#93a19a; --accent:#86b3a2; --accent-soft:#2e3d37; --on-accent:#14201b;
+  --warn:#d6ae75; --warn-soft:#3a3226; --danger:#de8f89; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1c2220; --surface:#232a27; --raised:#29312e; --line:#36403c;
+  --fg:#d7dfda; --muted:#93a19a; --accent:#86b3a2; --accent-soft:#2e3d37; --on-accent:#14201b;
+  --warn:#d6ae75; --warn-soft:#3a3226; --danger:#de8f89; color-scheme:dark}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+[hidden]{display:none!important}
+img{max-width:100%}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.55}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{max-width:960px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+header .wrap{padding-block:14px;display:flex;flex-direction:column;gap:12px}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--font-head);font-weight:600;font-size:1.35rem;margin:0;letter-spacing:-.01em}
+h1 small{font-weight:400;color:var(--muted);font-size:.9rem;margin-left:6px}
+.searchrow{display:flex;gap:10px;flex-wrap:wrap}
+.search{flex:1 1 260px;position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%}
+.search input{padding-left:38px}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--raised);color:var(--fg);padding:9px 14px}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+button.ghost{background:transparent;border-color:transparent;color:var(--accent);padding:6px 10px}
+button.ghost:hover{background:var(--accent-soft)}
+button.danger{color:var(--danger)}
+/* A–Z rail: fixed on the right edge, fades in while scrolling */
+.az{position:fixed;z-index:6;right:calc(4px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;padding:6px 2px;border-radius:999px;background:var(--surface);border:1px solid var(--line);box-shadow:0 2px 10px rgba(20,28,25,.12);opacity:0;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}
+.az.show{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:no-preference){.az{transition:opacity .25s}}
+.az a{font-family:var(--font-head);font-size:clamp(.62rem,2.3vh,.8rem);line-height:1.25;width:22px;text-align:center;padding:1px 0;border-radius:6px;color:var(--accent);text-decoration:none;font-weight:600}
+.az a:hover,.az a.hit{background:var(--accent-soft)}
+.az a.off{color:var(--line);pointer-events:none}
+.azbubble{position:fixed;z-index:7;right:calc(48px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:14px;background:var(--accent);color:var(--on-accent);font-family:var(--font-head);font-size:1.6rem;font-weight:600;display:grid;place-items:center;pointer-events:none}
+@media (max-width:1040px){main .wrap{padding-right:calc(max(16px,env(safe-area-inset-right,0px)) + 24px)}}
+main .wrap{padding-block:20px 60px;display:flex;flex-direction:column;gap:28px}
+.status{color:var(--muted);font-size:.92rem}
+.letter{font-family:var(--font-head);font-size:.85rem;font-weight:600;color:var(--muted);letter-spacing:.12em;border-bottom:1px solid var(--line);padding-bottom:4px;margin:0 0 12px;scroll-margin-top:130px}
+.group{display:flex;flex-direction:column;gap:14px}
+.supplier{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.shead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px;flex-wrap:wrap}
+.shead h2{font-family:var(--font-head);font-weight:500;font-size:1.1rem;margin:0}
+.meta{color:var(--muted);font-size:.9rem;display:flex;gap:4px 14px;flex-wrap:wrap;margin-top:2px}
+.meta span{overflow-wrap:anywhere}
+.sactions{display:flex;gap:4px;flex-wrap:wrap}
+.items{border-top:1px solid var(--line)}
+.item{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;padding:12px 16px;border-bottom:1px solid var(--line);align-items:start}
+.item:last-child{border-bottom:0}
+.thumb{width:72px;height:72px;border-radius:8px;background:var(--accent-soft);overflow:hidden;display:grid;place-items:center;color:var(--muted);font-size:.72rem;border:0;padding:0;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .count{position:absolute;right:4px;bottom:4px;background:var(--surface);color:var(--fg);font-size:.7rem;border-radius:6px;padding:0 5px}
+.iname{font-weight:700}
+.idesc{color:var(--muted);font-size:.93rem;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{font-size:.8rem;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--fg);font-variant-numeric:tabular-nums}
+.chip.old{background:var(--warn-soft);color:var(--warn)}
+.price{text-align:right;font-variant-numeric:tabular-nums}
+.price strong{font-family:var(--font-head);font-weight:500;font-size:1.1rem;display:block}
+.price .date{font-size:.82rem;color:var(--muted)}
+.price button{margin-top:6px}
+.noitems{padding:12px 16px;color:var(--muted);font-size:.92rem}
+.empty{text-align:center;padding:48px 16px;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:var(--r)}
+.empty h2{font-family:var(--font-head);font-weight:500;color:var(--fg);font-size:1.15rem;margin:0 0 6px}
+mark{background:var(--warn-soft);color:inherit;border-radius:3px;padding:0 1px}
+@media (max-width:560px){
+  .item{grid-template-columns:60px minmax(0,1fr)}
+  .thumb{width:60px;height:60px}
+  .price{grid-column:2;text-align:left;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .price button{margin-top:0}
+}
+/* dialogs */
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);padding:0;width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 40px)}
+dialog::backdrop{background:rgba(20,28,25,.45)}
+dialog form{padding:20px;display:flex;flex-direction:column;gap:14px}
+dialog h3{font-family:var(--font-head);font-weight:500;margin:0;font-size:1.15rem}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:.85rem;color:var(--muted);font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+.dfoot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.dfoot .right{display:flex;gap:8px;margin-left:auto}
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.ph{width:76px;height:76px;border-radius:8px;overflow:hidden;position:relative;background:var(--accent-soft)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph button{position:absolute;top:3px;right:3px;padding:0 7px;font-size:.8rem;line-height:1.6;background:var(--surface)}
+.addph{width:76px;height:76px;border:1px dashed var(--accent);border-radius:8px;display:grid;place-items:center;color:var(--accent);font-size:.8rem;text-align:center;cursor:pointer;background:transparent}
+.hint{font-size:.82rem;color:var(--muted)}
+.confirm{background:var(--warn-soft);color:var(--fg);border-radius:8px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.92rem}
+#viewer{width:min(820px,calc(100vw - 24px))}
+#viewer .vbody{padding:14px;display:flex;flex-direction:column;gap:10px}
+#viewer img{width:100%;max-height:70vh;object-fit:contain;border-radius:8px;background:var(--bg)}
+.vnav{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.92rem;z-index:20}
+.topbtns{display:flex;gap:8px;flex-wrap:wrap}
+.toggle{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);border-radius:0 0 var(--r) var(--r);background:transparent;padding:11px 16px;color:var(--accent);font-weight:700}
+.toggle:hover{background:var(--accent-soft)}
+.toggle[aria-expanded="true"]{border-radius:0}
+.toggle .chev{transition:transform .15s}
+.toggle[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.toggle .cnt{color:var(--muted);font-weight:400}
+.brand{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700}
+details.vars{margin-top:8px}
+details.vars summary{cursor:pointer;font-size:.88rem;color:var(--accent);font-weight:700;list-style-position:inside}
+details.vars summary span{color:var(--muted);font-weight:400}
+.tblwrap{overflow-x:auto;margin-top:6px;border:1px solid var(--line);border-radius:8px}
+.vt{border-collapse:collapse;width:100%;font-size:.88rem;font-variant-numeric:tabular-nums}
+.vt th{text-align:left;font-weight:700;color:var(--muted);font-size:.78rem;background:var(--bg);padding:6px 10px}
+.vt td{padding:6px 10px;border-top:1px solid var(--line);white-space:nowrap}
+.vt td.num,.vt th.num{text-align:right}
+.vt .def{color:var(--muted)}
+.quick{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
+@media (max-width:480px){.quick{grid-template-columns:1fr}}
+.vhead,.vrow{display:grid;grid-template-columns:1fr 1.3fr 1fr .9fr 34px;gap:6px;align-items:center}
+.vhead{font-size:.75rem;color:var(--muted);font-weight:700;margin-top:4px}
+.vlist{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto}
+.vrow input{padding:7px 8px;font-size:.92rem;min-width:0}
+.vrow button{padding:4px 0;color:var(--danger)}
+.vtools{display:flex;justify-content:space-between;flex-wrap:wrap}
+.contacts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.crow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.93rem}
+.crow .val{user-select:all;-webkit-user-select:all;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin-right:4px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:.84rem;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--raised);color:var(--accent);text-decoration:none;font-weight:700;line-height:1.4}
+.pill:hover{border-color:var(--accent);background:var(--accent-soft)}
+.pill svg{flex:none}
+.bksec{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--raised)}
+.check{display:flex;align-items:center;gap:8px;font-size:.92rem}
+.check input{width:auto}
+.confirm{flex-direction:row}
+@media (prefers-reduced-motion:no-preference){.supplier{transition:border-color .15s}}
+</style>
+
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <div class="toprow">
+      <h1>on&amp;it <small>Supplier list</small></h1>
+      <div class="topbtns">
+        <button id="backupBtn" type="button">Backup &amp; restore</button>
+        <button id="signOutBtn" type="button" hidden>Sign out</button>
+        <button class="primary" id="addSupplierBtn" type="button">+ Add supplier</button>
+      </div>
+    </div>
+    <div class="searchrow">
+      <div class="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search suppliers, products, descriptions…" aria-label="Search" autocomplete="off">
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="az" id="az" aria-label="Jump to letter"></nav>
+
+<main><div class="wrap" id="list">
+  <p class="status" id="status">Loading your suppliers…</p>
+</div></main>
+
+<!-- Supplier dialog -->
+<dialog id="supDlg">
+  <form id="supForm" method="dialog">
+    <h3 id="supTitle">Add supplier</h3>
+    <div class="field"><label for="s_name">Supplier name</label><input id="s_name" required maxlength="120"></div>
+    <div class="two">
+      <div class="field"><label for="s_contact">Contact person</label><input id="s_contact" maxlength="120"></div>
+      <div class="field"><label for="s_phone">Phone / Viber</label><input id="s_phone" maxlength="60"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="s_email">Email</label><input id="s_email" type="email" maxlength="160" placeholder="name@example.com"></div>
+      <div class="field"><label for="s_fb">Facebook page</label><input id="s_fb" maxlength="300" placeholder="facebook.com/shopname"></div>
+    </div>
+    <div class="field"><label for="s_where">Location</label><input id="s_where" maxlength="200"></div>
+    <div class="field"><label for="s_notes">Notes</label><textarea id="s_notes" rows="2" maxlength="1000" placeholder="Payment terms, lead time, delivery…"></textarea></div>
+    <div id="supConfirm" class="confirm" hidden>Delete this supplier and all its products? <button type="button" class="danger" id="supDelYes">Yes, delete</button><button type="button" id="supDelNo">Keep</button></div>
+    <div class="dfoot">
+      <button type="button" class="ghost danger" id="supDel" hidden>Delete supplier</button>
+      <div class="right"><button type="button" id="supCancel">Cancel</button><button class="primary" type="submit">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Item dialog -->
+<dialog id="itemDlg">
+  <form id="itemForm" method="dialog">
+    <h3 id="itemTitle">Add product</h3>
+    <div class="two">
+      <div class="field"><label for="i_brand">Brand</label><input id="i_brand" maxlength="80" placeholder="e.g. Bench, Gildan" list="brands"></div>
+      <div class="field"><label for="i_name">Product name</label><input id="i_name" required maxlength="160" placeholder="e.g. Cotton round-neck tee"></div>
+    </div>
+    <datalist id="brands"></datalist>
+    <div class="field"><label for="i_desc">Description</label><textarea id="i_desc" rows="3" maxlength="2000" placeholder="Size, color, material, variants…"></textarea></div>
+    <div class="two">
+      <div class="field"><label for="i_price">Base price (₱ per unit)</label><input id="i_price" type="number" step="0.01" min="0" inputmode="decimal"></div>
+      <div class="field"><label for="i_date">Price as of</label><input id="i_date" type="date"></div>
+    </div>
+    <div class="two">
+      <div class="field"><label for="i_moq">MOQ (minimum order)</label><input id="i_moq" type="number" min="0" step="1" inputmode="numeric"></div>
+      <div class="field"><label for="i_unit">MOQ unit</label><input id="i_unit" maxlength="30" placeholder="pcs, dozen, rolls…" list="units"></div>
+    </div>
+    <div class="field">
+      <label>Variants (sizes and colors)</label>
+      <div class="quick">
+        <input id="v_sizes" maxlength="200" placeholder="Sizes, e.g. S, M, L, XL" aria-label="Sizes, separated by commas">
+        <input id="v_colors" maxlength="300" placeholder="Colors, e.g. Black, White" aria-label="Colors, separated by commas">
+        <button type="button" id="v_gen">Make variants</button>
+      </div>
+      <span class="hint">Type sizes and colors separated by commas, then tap “Make variants” to create every combination. Leave a variant's price or MOQ blank to use the base price and MOQ.</span>
+      <div class="vhead" id="vHead" hidden><span>Size</span><span>Color</span><span>Price ₱</span><span>MOQ</span><span></span></div>
+      <div class="vlist" id="vList"></div>
+      <div class="vtools"><button type="button" class="ghost" id="v_add">+ Add one variant</button><button type="button" class="ghost danger" id="v_clear" hidden>Remove all variants</button></div>
+    </div>
+    <datalist id="units"><option value="pcs"><option value="dozen"><option value="packs"><option value="boxes"><option value="rolls"><option value="kg"><option value="yards"></datalist>
+    <div class="field">
+      <label>Photos</label>
+      <div class="photos" id="phList"></div>
+      <input type="file" id="phInput" accept="image/*" multiple hidden>
+      <span class="hint" id="phHint">Tap “Add photo” to upload pictures of this product.</span>
+    </div>
+    <div id="itemConfirm" class="confirm" hidden>Delete this product? <button type="button" class="danger" id="itemDelYes">Yes, delete</button><button type="button" id="itemDelNo">Keep</button></div>
+    <div class="dfoot">
+      <button type="button" class="ghost danger" id="itemDel" hidden>Delete product</button>
+      <div class="right"><button type="button" id="itemCancel">Cancel</button><button class="primary" type="submit" id="itemSave">Save</button></div>
+    </div>
+  </form>
+</dialog>
+
+<!-- Backup & restore dialog -->
+<dialog id="bkDlg">
+  <form id="bkForm" method="dialog">
+    <h3>Backup &amp; restore</h3>
+    <p class="hint" id="modeNote" style="margin:0"></p>
+    <section class="bksec">
+      <strong>Make a backup</strong>
+      <span class="hint">Saves all suppliers and products to a file on your phone or computer. Keep it somewhere safe, like Google Drive.</span>
+      <label class="check"><input type="checkbox" id="bkPhotos" checked> Include photos (bigger file)</label>
+      <div><button type="button" class="primary" id="bkSave">Download backup</button></div>
+      <span class="hint" id="bkMsg" role="status"></span>
+    </section>
+    <section class="bksec">
+      <strong>Restore from a backup</strong>
+      <span class="hint">Choose a backup file made here or in the Claude version. Suppliers and products in the file are added back, and ones with the same entry are replaced.</span>
+      <input type="file" id="rsInput" accept=".json,application/json" hidden>
+      <div><button type="button" id="rsPick">Choose backup file</button></div>
+      <div id="rsConfirm" class="confirm" hidden>
+        <span id="rsSummary"></span>
+        <label class="check"><input type="checkbox" id="rsWipe"> Also remove anything not in this backup</label>
+        <button type="button" class="primary" id="rsYes">Restore now</button><button type="button" id="rsNo">Cancel</button>
+      </div>
+      <span class="hint" id="rsMsg" role="status"></span>
+    </section>
+    <div class="dfoot"><div class="right"><button type="button" id="bkClose">Close</button></div></div>
+  </form>
+</dialog>
+
+<!-- Photo viewer -->
+<dialog id="viewer">
+  <div class="vbody">
+    <div class="vnav"><strong id="vTitle"></strong><button type="button" id="vClose">Close</button></div>
+    <img id="vImg" alt="">
+    <div class="vnav"><button type="button" id="vPrev">‹ Previous</button><span class="hint" id="vCount"></span><button type="button" id="vNext">Next ›</button></div>
+  </div>
+</dialog>
+
+<script src="config.js"></script>
+</body>
+</html>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+</body>
+</html>
+<script src="store.js"></script>
+</body>
+</html>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const peso = new Intl.NumberFormat("en-PH",{style:"currency",currency:"PHP"});
+  const STALE_DAYS = 90;
+  let db=null, assets=null, suppliers=[], items=[], loadedS=false, loadedI=false;
+  let editSup=null, editItem=null, itemSupId=null, workingPhotos=[], uploading=0;
+
+  function el(tag, attrs={}, ...kids){
+    const n=document.createElement(tag);
+    for(const [k,v] of Object.entries(attrs)){
+      if(k==="class") n.className=v; else if(k.startsWith("on")) n.addEventListener(k.slice(2),v); else n.setAttribute(k,v);
+    }
+    for(const k of kids){ if(k==null||k===false) continue; n.append(k instanceof Node?k:document.createTextNode(String(k))); }
+    return n;
+  }
+  function toast(msg){ const t=el("div",{class:"toast",role:"status"},msg); document.body.append(t); setTimeout(()=>t.remove(),2200); }
+  const blobUrl = id => Store.photoUrl(id);
+  const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+  function daysSince(iso){ if(!iso) return null; const d=new Date(iso+"T00:00:00"); return Math.floor((Date.now()-d)/86400000); }
+  function fmtDate(iso){ if(!iso) return ""; return new Date(iso+"T00:00:00").toLocaleDateString("en-PH",{month:"short",day:"numeric",year:"numeric"}); }
+
+  // highlight search hits safely
+  function hl(text, q){
+    const s=String(text||""); const f=document.createDocumentFragment();
+    if(!q){ f.append(s); return f; }
+    const low=s.toLowerCase(); let i=0, j;
+    while((j=low.indexOf(q,i))!==-1){ f.append(s.slice(i,j), el("mark",{},s.slice(j,j+q.length))); i=j+q.length; }
+    f.append(s.slice(i)); return f;
+  }
+
+  function render(){
+    const list=$("list"); const q=$("q").value.trim().toLowerCase();
+    list.replaceChildren();
+    if(!db){ renderSignIn(list); renderAZ(new Set()); return; }
+    if(!loadedS||!loadedI){ list.append($("status")||el("p",{class:"status",id:"status"},"Loading your suppliers…")); return; }
+    if(!suppliers.length){
+      list.append(el("div",{class:"empty"},el("h2",{},"No suppliers yet"),
+        el("p",{},"Add your first supplier, then add their products with price, date, MOQ and photos."),
+        el("button",{class:"primary",type:"button",onclick:()=>openSup(null)},"+ Add supplier")));
+      renderAZ(new Set()); return;
+    }
+    const sorted=[...suppliers].sort((a,b)=>(a.name||"").localeCompare(b.name||"",undefined,{sensitivity:"base"}));
+    const byLetter=new Map(); let shown=0;
+    for(const s of sorted){
+      let its=items.filter(i=>i.supplierId===s.id).sort((a,b)=>((a.brand||"")+" "+(a.name||"")).localeCompare((b.brand||"")+" "+(b.name||""),undefined,{sensitivity:"base"}));
+      const total=its.length;
+      const supHit = !q || [s.name,s.contact,s.phone,s.email,s.fb,s.where,s.notes].some(v=>(v||"").toLowerCase().includes(q));
+      let viaItems=false;
+      if(q && !supHit){
+        its=its.filter(i=>itemMatches(i,q));
+        if(!its.length) continue;
+        viaItems=true;
+      }
+      shown++;
+      const L=/[a-z]/i.test((s.name||"#")[0]) ? s.name[0].toUpperCase() : "#";
+      if(!byLetter.has(L)) byLetter.set(L,[]);
+      byLetter.get(L).push(supplierCard(s,its,q,total,viaItems));
+    }
+    if(!shown){ list.append(el("div",{class:"empty"},el("h2",{},"No matches"),`Nothing matches “${$("q").value.trim()}”. Try a shorter word.`)); }
+    for(const [L,cards] of byLetter){
+      list.append(el("section",{},el("h2",{class:"letter",id:"L-"+(L==="#"?"num":L)},L),el("div",{class:"group"},...cards)));
+    }
+    renderAZ(new Set(byLetter.keys()));
+  }
+
+  function jumpTo(L){
+    const t=document.getElementById("L-"+(L==="#"?"num":L)); if(!t) return;
+    t.scrollIntoView({behavior:"auto"});
+  }
+  function renderAZ(have){
+    const az=$("az"); az.replaceChildren();
+    for(const L of "ABCDEFGHIJKLMNOPQRSTUVWXYZ#"){
+      const id="L-"+(L==="#"?"num":L);
+      az.append(el("a",{href:"#"+id,"data-l":L,class:have.has(L)?"":"off",onclick:e=>{e.preventDefault();jumpTo(L);showRail();}},L));
+    }
+  }
+  // show the rail while scrolling, hide it ~1.5 s after scrolling stops
+  let railT, holding=false, bubble=null;
+  function showRail(){
+    const az=$("az"); if(!az.querySelector("a:not(.off)")) return;
+    az.classList.add("show"); clearTimeout(railT);
+    railT=setTimeout(()=>{ if(!holding) az.classList.remove("show"); },1500);
+  }
+  addEventListener("scroll",()=>{ if(scrollY>60) showRail(); },{passive:true});
+  $("az").addEventListener("mouseenter",()=>{holding=true;showRail();});
+  $("az").addEventListener("mouseleave",()=>{holding=false;showRail();});
+  $("az").addEventListener("focusin",()=>{holding=true;showRail();});
+  $("az").addEventListener("focusout",()=>{holding=false;showRail();});
+  // drag a finger down the rail to scrub through letters, like phone contacts
+  function scrub(e){
+    const t=e.touches[0]; const a=document.elementFromPoint(t.clientX,t.clientY)?.closest?.(".az a");
+    if(!a||a.classList.contains("off")) return;
+    e.preventDefault();
+    document.querySelectorAll(".az a.hit").forEach(x=>x.classList.remove("hit")); a.classList.add("hit");
+    if(!bubble){ bubble=el("div",{class:"azbubble","aria-hidden":"true"}); document.body.append(bubble); }
+    bubble.textContent=a.dataset.l; jumpTo(a.dataset.l);
+  }
+  $("az").addEventListener("touchstart",e=>{holding=true;showRail();scrub(e);},{passive:false});
+  $("az").addEventListener("touchmove",scrub,{passive:false});
+  const endScrub=()=>{ holding=false; bubble?.remove(); bubble=null; document.querySelectorAll(".az a.hit").forEach(x=>x.classList.remove("hit")); showRail(); };
+  $("az").addEventListener("touchend",endScrub); $("az").addEventListener("touchcancel",endScrub);
+
+  const openSups=new Set(), viaClosed=new Set();
+  try{ JSON.parse(sessionStorage.getItem("open")||"[]").forEach(id=>openSups.add(id)); }catch(e){}
+  function saveOpen(){ try{ sessionStorage.setItem("open",JSON.stringify([...openSups])); }catch(e){} }
+  function itemMatches(i,q){
+    if([i.brand,i.name,i.desc,i.unit].some(v=>(v||"").toLowerCase().includes(q))) return true;
+    return (Array.isArray(i.variants)?i.variants:[]).some(v=>[v.size,v.color].some(x=>(x||"").toLowerCase().includes(q)));
+  }
+  function supplierCard(s,its,q,total,viaItems){
+    const meta=el("div",{class:"meta"});
+    if(s.contact) meta.append(el("span",{},hl(s.contact,q)));
+    if(s.where) meta.append(el("span",{},hl(s.where,q)));
+    const contacts=el("div",{class:"contacts"});
+    if(s.phone){
+      const num=s.phone.replace(/[^\d+]/g,"");
+      contacts.append(el("div",{class:"crow"},el("span",{class:"val"},hl(s.phone,q)),
+        el("a",{class:"pill",href:"tel:"+num},icon("call"),"Call"),
+        el("a",{class:"pill",href:"sms:"+num},icon("text"),"Text"),
+        copyBtn(s.phone,"Number copied")));
+    }
+    if(s.email){
+      contacts.append(el("div",{class:"crow"},el("span",{class:"val"},hl(s.email,q)),
+        el("a",{class:"pill",href:"mailto:"+encodeURIComponent(s.email).replace(/%40/g,"@")},icon("mail"),"Email"),
+        copyBtn(s.email,"Email copied")));
+    }
+    const fb=fbUrl(s.fb);
+    if(fb){
+      contacts.append(el("div",{class:"crow"},el("a",{class:"pill",href:fb,target:"_blank",rel:"noopener noreferrer"},icon("fb"),"Facebook page"),
+        el("span",{class:"hint",style:"overflow-wrap:anywhere"},hl(s.fb,q))));
+    }
+    const head=el("div",{class:"shead"},
+      el("div",{style:"min-width:0"},el("h2",{},hl(s.name,q)),meta, contacts.childNodes.length?contacts:null, s.notes?el("div",{class:"idesc",style:"margin-top:8px"},hl(s.notes,q)):null),
+      el("div",{class:"sactions"},
+        el("button",{class:"ghost",type:"button",onclick:()=>{ openSups.add(s.id); saveOpen(); openItem(s.id,null); }},"+ Product"),
+        el("button",{class:"ghost",type:"button",onclick:()=>openSup(s)},"Edit")));
+    // Search hits inside products open the supplier automatically; otherwise products stay hidden until tapped
+    const open = viaItems ? !viaClosed.has(s.id) : openSups.has(s.id);
+    const cnt = viaItems ? `${its.length} of ${total} match` : `${total} ${total===1?"product":"products"}`;
+    const toggle=el("button",{class:"toggle",type:"button","aria-expanded":String(open),onclick:()=>{
+      if(viaItems){ viaClosed.has(s.id)?viaClosed.delete(s.id):viaClosed.add(s.id); }
+      else { openSups.has(s.id)?openSups.delete(s.id):openSups.add(s.id); saveOpen(); }
+      render();
+    }},el("span",{class:"chev","aria-hidden":"true"},"›"),open?"Hide products":"Show products",el("span",{class:"cnt"},"· "+cnt));
+    const card=el("article",{class:"supplier"},head,toggle);
+    if(open){
+      const box=el("div",{class:"items"});
+      if(!its.length) box.append(el("div",{class:"noitems"},"No products yet. Use “+ Product” to add one."));
+      for(const i of its) box.append(itemRow(i,q));
+      card.append(box);
+    }
+    return card;
+  }
+
+  function itemRow(i,q){
+    const photos=Array.isArray(i.photos)?i.photos:[];
+    const thumb=el("button",{class:"thumb",type:"button","aria-label":photos.length?"View photos of "+(i.name||"product"):"Add a photo",onclick:()=>photos.length?openViewer(i,0):openItem(i.supplierId,i)});
+    if(photos.length){ thumb.append(el("img",{src:blobUrl(photos[0]),alt:"",loading:"lazy"})); if(photos.length>1) thumb.append(el("span",{class:"count"},photos.length)); }
+    else thumb.append("No photo");
+    const vars=Array.isArray(i.variants)?i.variants:[];
+    const has=v=>v!=null&&v!=="";
+    const unit=i.unit||"pcs";
+    const vPrice=v=>has(v.price)?Number(v.price):(has(i.price)?Number(i.price):null);
+    const vMoq=v=>has(v.moq)?Number(v.moq):(has(i.moq)?Number(i.moq):null);
+    const range=(arr,fmt)=>{ const n=arr.filter(x=>x!=null); if(!n.length) return null; const lo=Math.min(...n),hi=Math.max(...n); return lo===hi?fmt(lo):fmt(lo)+" – "+fmt(hi); };
+    const priceText = vars.length ? range(vars.map(vPrice),x=>peso.format(x)) : (has(i.price)?peso.format(Number(i.price)):null);
+    const moqText = vars.length ? range(vars.map(vMoq),x=>x.toLocaleString("en-PH")) : (has(i.moq)?Number(i.moq).toLocaleString("en-PH"):null);
+    const chips=el("div",{class:"chips"});
+    if(moqText) chips.append(el("span",{class:"chip"},`MOQ ${moqText} ${unit}`));
+    const ds=daysSince(i.priceDate);
+    if(ds!=null&&ds>STALE_DAYS) chips.append(el("span",{class:"chip old",title:"Price is over "+STALE_DAYS+" days old"},"Recheck price"));
+    let varBlock=null;
+    if(vars.length){
+      const uniq=k=>[...new Set(vars.map(v=>(v[k]||"").trim()).filter(Boolean))];
+      const sizes=uniq("size"), colors=uniq("color");
+      const sum=[`${vars.length} ${vars.length===1?"variant":"variants"}`];
+      if(sizes.length) sum.push("Sizes: "+sizes.join(", "));
+      if(colors.length) sum.push("Colors: "+colors.join(", "));
+      const tb=el("tbody");
+      for(const v of vars){
+        tb.append(el("tr",{},el("td",{},hl(v.size||"–",q)),el("td",{},hl(v.color||"–",q)),
+          el("td",{class:"num"+(has(v.price)?"":" def")},vPrice(v)!=null?peso.format(vPrice(v)):"–"),
+          el("td",{class:"num"+(has(v.moq)?"":" def")},vMoq(v)!=null?vMoq(v).toLocaleString("en-PH")+" "+unit:"–")));
+      }
+      varBlock=el("details",{class:"vars"},
+        el("summary",{},"Variants ",el("span",{},"· "+sum.join(" · "))),
+        el("div",{class:"tblwrap"},el("table",{class:"vt"},
+          el("thead",{},el("tr",{},el("th",{},"Size"),el("th",{},"Color"),el("th",{class:"num"},"Price"),el("th",{class:"num"},"MOQ"))),tb)));
+      if(q && vars.some(v=>[v.size,v.color].some(x=>(x||"").toLowerCase().includes(q)))) varBlock.open=true;
+    }
+    const price=el("div",{class:"price"},
+      el("strong",{},priceText||"No price"),
+      i.priceDate?el("span",{class:"date"},"as of "+fmtDate(i.priceDate)):null,
+      el("button",{class:"ghost",type:"button",onclick:()=>openItem(i.supplierId,i)},"Edit"));
+    return el("div",{class:"item"},thumb,
+      el("div",{style:"min-width:0"}, i.brand?el("div",{class:"brand"},hl(i.brand,q)):null, el("div",{class:"iname"},hl(i.name,q)), i.desc?el("div",{class:"idesc"},hl(i.desc,q)):null, chips, varBlock),
+      price);
+  }
+
+  // ---------- Supplier dialog ----------
+  function openSup(s){
+    editSup=s; $("supTitle").textContent=s?"Edit supplier":"Add supplier";
+    $("s_name").value=s?.name||""; $("s_contact").value=s?.contact||""; $("s_phone").value=s?.phone||"";
+    $("s_where").value=s?.where||""; $("s_notes").value=s?.notes||"";
+    $("s_email").value=s?.email||""; $("s_fb").value=s?.fb||"";
+    $("supDel").hidden=!s; $("supConfirm").hidden=true;
+    $("supDlg").showModal(); $("s_name").focus();
+  }
+  $("addSupplierBtn").onclick=()=>{ if(!db){toast("Sign in to add suppliers");return;} openSup(null); };
+  $("supCancel").onclick=()=>$("supDlg").close();
+  $("supDel").onclick=()=>{$("supConfirm").hidden=false;};
+  $("supDelNo").onclick=()=>{$("supConfirm").hidden=true;};
+  $("supDelYes").onclick=async()=>{
+    const s=editSup; $("supDlg").close();
+    try{
+      for(const i of items.filter(x=>x.supplierId===s.id)) await Store.remove("items",i.id);
+      await Store.remove("suppliers",s.id); toast("Supplier deleted");
+    }catch(e){ toast("Couldn't delete. Check your connection and try again."); }
+  };
+  $("supForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const data={name:$("s_name").value.trim(),contact:$("s_contact").value.trim(),phone:$("s_phone").value.trim(),where:$("s_where").value.trim(),notes:$("s_notes").value.trim(),email:$("s_email").value.trim(),fb:$("s_fb").value.trim()};
+    if(!data.name) return;
+    $("supDlg").close();
+    try{
+      if(editSup) await Store.update("suppliers",editSup.id,data);
+      else await Store.add("suppliers",{...data,createdAt:new Date().toISOString()});
+      toast(editSup?"Supplier saved":"Supplier added");
+    }catch(err){ toast("Couldn't save. Check your connection and try again."); }
+  });
+
+  // ---------- Item dialog ----------
+  function renderPhotos(){
+    const box=$("phList"); box.replaceChildren();
+    workingPhotos.forEach((id,idx)=>box.append(el("div",{class:"ph"},el("img",{src:blobUrl(id),alt:""}),
+      el("button",{type:"button","aria-label":"Remove photo",onclick:()=>{workingPhotos.splice(idx,1);renderPhotos();}},"×"))));
+    for(let k=0;k<uploading;k++) box.append(el("div",{class:"ph",style:"display:grid;place-items:center;font-size:.75rem;color:var(--muted)"},"Uploading…"));
+    if(assets) box.append(el("button",{type:"button",class:"addph",onclick:()=>$("phInput").click()},"+ Add photo"));
+    $("itemSave").disabled=uploading>0;
+  }
+  function openItem(supId,i){
+    itemSupId=supId; editItem=i;
+    const sup=suppliers.find(s=>s.id===supId);
+    $("itemTitle").textContent=(i?"Edit product":"Add product")+(sup?" · "+sup.name:"");
+    $("i_name").value=i?.name||""; $("i_desc").value=i?.desc||""; $("i_brand").value=i?.brand||"";
+    const bl=$("brands"); bl.replaceChildren(...[...new Set(items.map(x=>(x.brand||"").trim()).filter(Boolean))].sort().map(b=>el("option",{value:b})));
+    $("v_sizes").value=""; $("v_colors").value="";
+    $("vList").replaceChildren(); (Array.isArray(i?.variants)?i.variants:[]).forEach(addVarRow); syncVarUI();
+    $("i_price").value=i?.price??""; $("i_date").value=i?.priceDate||today();
+    $("i_moq").value=i?.moq??""; $("i_unit").value=i?.unit||"pcs";
+    workingPhotos=Array.isArray(i?.photos)?[...i.photos]:[]; uploading=0;
+    $("phHint").textContent=assets?"Add as many photos as you like. Remove one with ×.":"Photo uploads are available to the page owner and editors.";
+    renderPhotos();
+    $("itemDel").hidden=!i; $("itemConfirm").hidden=true;
+    $("itemDlg").showModal(); $("i_name").focus();
+  }
+  $("phInput").addEventListener("change",async e=>{
+    const files=[...e.target.files]; e.target.value="";
+    for(const f of files){
+      if(!f.type.startsWith("image/")) continue;
+      if(f.size>20*1024*1024){ toast(f.name+" is over 20 MB. Choose a smaller photo."); continue; }
+      uploading++; renderPhotos();
+      try{ const r=await assets.upload(f); workingPhotos.push(r.id); }
+      catch(err){ toast("Couldn't upload "+f.name+". Try again."); }
+      uploading--; renderPhotos();
+    }
+  });
+  // ---------- Variant editor ----------
+  let vSeq=0;
+  function addVarRow(v={}){
+    const k=++vSeq;
+    const inp=(cls,val,attrs)=>el("input",{class:cls,id:`v${k}-${cls}`,value:val==null?"":String(val),...attrs});
+    const row=el("div",{class:"vrow"},
+      inp("v-size",v.size,{maxlength:"30","aria-label":"Size",placeholder:"Size"}),
+      inp("v-color",v.color,{maxlength:"40","aria-label":"Color",placeholder:"Color"}),
+      inp("v-price",v.price,{type:"number",step:"0.01",min:"0",inputmode:"decimal","aria-label":"Price",placeholder:"base"}),
+      inp("v-moq",v.moq,{type:"number",step:"1",min:"0",inputmode:"numeric","aria-label":"MOQ",placeholder:"base"}),
+      el("button",{type:"button","aria-label":"Remove variant",onclick:()=>{row.remove();syncVarUI();}},"×"));
+    $("vList").append(row); return row;
+  }
+  function syncVarUI(){ const n=$("vList").children.length; $("vHead").hidden=!n; $("v_clear").hidden=n<2; }
+  $("v_add").onclick=()=>{ addVarRow().querySelector("input").focus(); syncVarUI(); };
+  $("v_clear").onclick=()=>{ $("vList").replaceChildren(); syncVarUI(); };
+  $("v_gen").onclick=()=>{
+    const split=s=>s.split(/[,\n\/]+/).map(x=>x.trim()).filter(Boolean);
+    const sizes=split($("v_sizes").value), colors=split($("v_colors").value);
+    if(!sizes.length&&!colors.length){ toast("Type at least one size or color first"); $("v_sizes").focus(); return; }
+    const existing=new Set([...$("vList").children].map(r=>(r.querySelector(".v-size").value.trim()+"|"+r.querySelector(".v-color").value.trim()).toLowerCase()));
+    let added=0;
+    for(const sz of (sizes.length?sizes:[""])) for(const c of (colors.length?colors:[""])){
+      const key=(sz+"|"+c).toLowerCase(); if(existing.has(key)) continue;
+      existing.add(key); addVarRow({size:sz,color:c}); added++;
+    }
+    syncVarUI(); $("v_sizes").value=""; $("v_colors").value="";
+    toast(added?`Added ${added} ${added===1?"variant":"variants"}`:"Those variants are already listed");
+  };
+
+  $("itemCancel").onclick=()=>$("itemDlg").close();
+  $("itemDel").onclick=()=>{$("itemConfirm").hidden=false;};
+  $("itemDelNo").onclick=()=>{$("itemConfirm").hidden=true;};
+  $("itemDelYes").onclick=async()=>{
+    const i=editItem; $("itemDlg").close();
+    try{ await Store.remove("items",i.id); toast("Product deleted"); }
+    catch(e){ toast("Couldn't delete. Check your connection and try again."); }
+  };
+  $("itemForm").addEventListener("submit",async e=>{
+    e.preventDefault(); if(uploading) return;
+    const num=v=>v===""?null:Number(v);
+    const variants=[...$("vList").children].map(r=>{
+      const g=c=>r.querySelector("."+c).value.trim();
+      return {size:g("v-size"),color:g("v-color"),price:num(g("v-price")),moq:num(g("v-moq"))};
+    }).filter(v=>v.size||v.color||v.price!=null||v.moq!=null);
+    const data={supplierId:itemSupId,brand:$("i_brand").value.trim(),variants,name:$("i_name").value.trim(),desc:$("i_desc").value.trim(),
+      price:num($("i_price").value),priceDate:$("i_date").value||null,moq:num($("i_moq").value),unit:$("i_unit").value.trim(),photos:[...workingPhotos]};
+    if(!data.name) return;
+    $("itemDlg").close();
+    try{
+      if(editItem) await Store.update("items",editItem.id,data);
+      else await Store.add("items",{...data,createdAt:new Date().toISOString()});
+      toast(editItem?"Product saved":"Product added");
+    }catch(err){ toast("Couldn't save. Check your connection and try again."); }
+  });
+
+  // ---------- Photo viewer ----------
+  let vItem=null, vIdx=0;
+  function openViewer(i,idx){ vItem=i; vIdx=idx; showV(); $("viewer").showModal(); }
+  function showV(){ const p=vItem.photos; $("vTitle").textContent=vItem.name||""; $("vImg").src=blobUrl(p[vIdx]); $("vImg").alt=vItem.name||"Product photo";
+    $("vCount").textContent=`${vIdx+1} of ${p.length}`; $("vPrev").disabled=vIdx===0; $("vNext").disabled=vIdx===p.length-1; }
+  $("vPrev").onclick=()=>{ if(vIdx>0){vIdx--;showV();} };
+  $("vNext").onclick=()=>{ if(vIdx<vItem.photos.length-1){vIdx++;showV();} };
+  $("vClose").onclick=()=>$("viewer").close();
+  $("viewer").addEventListener("keydown",e=>{ if(e.key==="ArrowLeft") $("vPrev").click(); if(e.key==="ArrowRight") $("vNext").click(); });
+
+  // ---------- Contact helpers ----------
+  function icon(kind){
+    const paths={
+      call:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+      text:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+      mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+      fb:'<path d="M15 3h-2a4 4 0 0 0-4 4v3H7v4h2v7h4v-7h2.5l.5-4h-3V7a1 1 0 0 1 1-1h2z"/>',
+      copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'};
+    const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+    s.setAttribute("width","14");s.setAttribute("height","14");s.setAttribute("viewBox","0 0 24 24");
+    s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","2");s.setAttribute("aria-hidden","true");
+    s.innerHTML=paths[kind]; return s;
+  }
+  function copyBtn(text,msg){
+    return el("button",{class:"pill",type:"button",onclick:e=>{
+      const done=()=>toast(msg);
+      try{ navigator.clipboard.writeText(text).then(done,()=>selectText(e.currentTarget)); }catch(err){ selectText(e.currentTarget); }
+    }},icon("copy"),"Copy");
+  }
+  function selectText(btn){
+    const v=btn.parentElement.querySelector(".val"); if(!v) return;
+    const r=document.createRange(); r.selectNodeContents(v); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    toast("Selected. Press and hold to copy.");
+  }
+  function fbUrl(v){
+    v=(v||"").trim(); if(!v) return null;
+    if(/^https:\/\//i.test(v)) return v;
+    if(/^http:\/\//i.test(v)) return "https://"+v.slice(7);
+    if(/^(www\.|m\.|web\.)?(facebook\.com|fb\.com|fb\.me)\//i.test(v)) return "https://"+v;
+    if(/^@?[\w.\-]+$/.test(v)) return "https://www.facebook.com/"+v.replace(/^@/,"");
+    return null;
+  }
+
+  // ---------- Backup & restore ----------
+  let downloads=null, pending=null;
+  $("backupBtn").onclick=()=>{
+    if(!db){ toast("Sign in first"); return; }
+    $("bkMsg").textContent=downloads?"":"Downloading files isn't available in this view. Open the page in a browser to make a backup.";
+    $("bkSave").disabled=!downloads;
+    $("rsConfirm").hidden=true; $("rsMsg").textContent=""; pending=null;
+    $("bkDlg").showModal();
+  };
+  $("bkClose").onclick=()=>$("bkDlg").close();
+  function blobToDataURL(b){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(b); }); }
+  $("bkSave").onclick=async()=>{
+    const btn=$("bkSave"); btn.disabled=true; const msg=$("bkMsg");
+    try{
+      const strip=o=>{ const {id,...rest}=o; return {id,data:rest}; };
+      const out={app:"onandit-suppliers",version:1,exportedAt:new Date().toISOString(),
+        suppliers:suppliers.map(strip),items:items.map(strip),photos:{}};
+      if($("bkPhotos").checked){
+        const ids=[...new Set(items.flatMap(i=>Array.isArray(i.photos)?i.photos:[]))];
+        let n=0;
+        for(const id of ids){
+          msg.textContent=`Packing photos… ${++n} of ${ids.length}`;
+          try{ const r=await fetch(blobUrl(id)); if(r.ok) out.photos[id]=await blobToDataURL(await r.blob()); }catch(e){}
+        }
+      }
+      msg.textContent="Preparing file…";
+      const name=`onandit-suppliers-backup-${today()}.json`;
+      await downloads.save({filename:name,data:new Blob([JSON.stringify(out)],{type:"application/json"})});
+      msg.textContent=`Saved ${name} (${out.suppliers.length} suppliers, ${out.items.length} products).`;
+    }catch(e){
+      msg.textContent = e&&e.code==="declined" ? "Backup cancelled." :
+        e&&e.code==="host_unavailable" ? "This app can't save files. Open the page in a browser or on a computer to make a backup." :
+        "Couldn't make the backup. Try again in a moment.";
+    }
+    btn.disabled=false;
+  };
+  $("rsPick").onclick=()=>$("rsInput").click();
+  $("rsInput").addEventListener("change",async e=>{
+    const f=e.target.files[0]; e.target.value=""; if(!f) return;
+    $("rsMsg").textContent="";
+    try{
+      const b=JSON.parse(await f.text());
+      if(b.app!=="onandit-suppliers"||!Array.isArray(b.suppliers)||!Array.isArray(b.items)) throw new Error("format");
+      pending=b;
+      const when=b.exportedAt?new Date(b.exportedAt).toLocaleString("en-PH",{dateStyle:"medium",timeStyle:"short"}):"unknown date";
+      $("rsSummary").textContent=`Backup from ${when}: ${b.suppliers.length} suppliers, ${b.items.length} products, ${Object.keys(b.photos||{}).length} photos.`;
+      $("rsWipe").checked=false; $("rsConfirm").hidden=false;
+    }catch(err){ pending=null; $("rsConfirm").hidden=true; $("rsMsg").textContent="That file isn't an on&it supplier backup. Choose a file made with “Download backup”."; }
+  });
+  $("rsNo").onclick=()=>{ pending=null; $("rsConfirm").hidden=true; };
+  $("rsYes").onclick=async()=>{
+    const b=pending; if(!b) return; pending=null; $("rsConfirm").hidden=true;
+    const msg=$("rsMsg"); const okId=id=>typeof id==="string"&&/^[A-Za-z0-9_\-.~:@+]{1,200}$/.test(id);
+    try{
+      // photos: re-upload any that are no longer stored here
+      const remap={}; const photos=b.photos||{};
+      let have=new Set();
+      if(assets){ try{ have=new Set((await assets.list()).assets.map(a=>a.id)); }catch(e){} }
+      const missing=Object.keys(photos).filter(id=>!have.has(id));
+      if(missing.length && !assets) msg.textContent="Photos can only be restored by the page owner. Restoring text only…";
+      else{
+        let n=0;
+        for(const id of missing){
+          msg.textContent=`Restoring photos… ${++n} of ${missing.length}`;
+          try{ const blob=await (await fetch(photos[id])).blob(); const r=await assets.upload(blob); remap[id]=r.id; }catch(e){}
+        }
+      }
+      const sIds=new Set(), iIds=new Set(); let n=0; const total=b.suppliers.length+b.items.length;
+      for(const s of b.suppliers){
+        if(!okId(s.id)||!s.data||!s.data.name) continue; sIds.add(s.id);
+        msg.textContent=`Restoring entries… ${++n} of ${total}`;
+        await Store.set("suppliers",s.id,s.data);
+      }
+      for(const i of b.items){
+        if(!okId(i.id)||!i.data) continue; iIds.add(i.id);
+        const d={...i.data}; if(Array.isArray(d.photos)) d.photos=d.photos.map(p=>remap[p]||p);
+        msg.textContent=`Restoring entries… ${++n} of ${total}`;
+        await Store.set("items",i.id,d);
+      }
+      if($("rsWipe").checked){
+        for(const i of items.filter(x=>!iIds.has(x.id))) await Store.remove("items",i.id);
+        for(const s of suppliers.filter(x=>!sIds.has(x.id))) await Store.remove("suppliers",s.id);
+      }
+      msg.textContent=`Restored ${sIds.size} suppliers and ${iIds.size} products.`;
+      toast("Backup restored");
+    }catch(err){ msg.textContent="The restore stopped partway. Check your connection and run it again; it's safe to repeat."; }
+  };
+
+  // ---------- Search ----------
+  let qt; $("q").addEventListener("input",()=>{ clearTimeout(qt); qt=setTimeout(()=>{ viaClosed.clear(); render(); try{sessionStorage.setItem("q",$("q").value);}catch(e){} },120); });
+  try{ const sq=sessionStorage.getItem("q"); if(sq) $("q").value=sq; }catch(e){}
+
+  // ---------- Sign in (Supabase mode) ----------
+  function renderSignIn(list){
+    const msg=el("p",{class:"hint",role:"status"});
+    const email=el("input",{id:"auth_email",type:"email",autocomplete:"email",required:"",placeholder:"you@example.com"});
+    const pw=el("input",{id:"auth_pw",type:"password",autocomplete:"current-password",required:"",minlength:"6",placeholder:"At least 6 characters"});
+    const go=async(kind)=>{
+      if(!email.value||pw.value.length<6){ msg.textContent="Enter your email and a password of at least 6 characters."; return; }
+      msg.textContent=kind==="in"?"Signing in…":"Creating your account…";
+      try{
+        if(kind==="in") await Store.signIn(email.value.trim(),pw.value);
+        else { const r=await Store.signUp(email.value.trim(),pw.value); msg.textContent=r.needsConfirm?"Account created. Check your email for the confirmation link, then sign in here.":"Account created."; }
+      }catch(e){ msg.textContent=(e&&e.message)?e.message:"Couldn't sign in. Check your email and password."; }
+    };
+    const form=el("form",{class:"empty",style:"text-align:left;max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:12px",onsubmit:e=>{e.preventDefault();go("in");}},
+      el("h2",{},"Sign in to your supplier list"),
+      el("div",{class:"field"},el("label",{for:"auth_email"},"Email"),email),
+      el("div",{class:"field"},el("label",{for:"auth_pw"},"Password"),pw),
+      el("div",{style:"display:flex;gap:8px;flex-wrap:wrap"},el("button",{class:"primary",type:"submit"},"Sign in"),el("button",{type:"button",onclick:()=>go("up")},"Create account")),
+      msg);
+    list.append(form);
+  }
+  $("signOutBtn").onclick=async()=>{ await Store.signOut(); toast("Signed out"); };
+
+  // ---------- Data ----------
+  renderAZ(new Set());
+  downloads={ async save({filename,data}){
+    const url=URL.createObjectURL(data); const a=document.createElement("a");
+    a.href=url; a.download=filename; document.body.append(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }};
+  (async()=>{
+    try{ await Store.init(); }
+    catch(e){ const s=$("status"); if(s) s.textContent="Couldn't open your saved list. Check that this browser allows site storage, then reload."; return; }
+    $("modeNote").textContent = Store.mode==="supabase"
+      ? "Your list is synced to your Supabase account. Backups are still a good idea."
+      : "Your list is saved in this browser on this device only. Make backups often, and restore them on another device to move your list.";
+    Store.onChange(c=>{ suppliers=c.suppliers; items=c.items; render(); });
+    Store.onAuth(async ok=>{
+      $("signOutBtn").hidden = !(ok && Store.mode==="supabase");
+      if(!ok){ db=null; assets=null; suppliers=[]; items=[]; render(); return; }
+      db=Store;
+      assets={ upload:f=>Store.uploadPhoto(f), list:async()=>({assets:(await Store.listPhotos()).map(id=>({id}))}) };
+      loadedS=loadedI=false; render();
+      try{ await Store.refresh(); }catch(e){ toast("Couldn't load your suppliers. Check your connection and reload."); }
+      loadedS=loadedI=true; render();
+    });
+  })();
+})();
+</script>
+</body>
+</html>
